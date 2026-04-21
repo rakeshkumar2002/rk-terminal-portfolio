@@ -1,9 +1,16 @@
-import React, { useState } from 'react';
+
+import React, { useState, useMemo, memo } from 'react';
 import { Code, Database, Server, Monitor, GitBranch, Shield } from 'lucide-react';
 import { useScrollProgress } from '../hooks/useScrollProgress';
 
-const AnimatedProgressBar = ({ skill, index }: { skill: any; index: number }) => {
-  const { ref, isVisible, progress } = useScrollProgress(0.3);
+interface Skill {
+  name: string;
+  level: number;
+  years: number;
+}
+
+const AnimatedProgressBar = ({ skill, index }: { skill: Skill; index: number }) => {
+  const { ref, isVisible } = useScrollProgress(0.3);
 
   const getProgressGradient = (level: number) => {
     if (level >= 90) return 'bg-gradient-to-r from-emerald-500 via-green-400 to-teal-400';
@@ -61,10 +68,18 @@ const AnimatedProgressBar = ({ skill, index }: { skill: any; index: number }) =>
   );
 };
 
+interface SkillCategory {
+  icon: React.ElementType;
+  title: string;
+  color: string;
+  bgGradient: string;
+  skills: Skill[];
+}
+
 const Skills = () => {
   const [activeCategory, setActiveCategory] = useState('frontend');
 
-  const skillCategories = {
+  const skillCategories: Record<string, SkillCategory> = useMemo(() => ({
     frontend: {
       icon: Code,
       title: 'Frontend Development',
@@ -161,7 +176,19 @@ const Skills = () => {
         { name: 'Quality Assurance', level: 82, years: 1 }
       ]
     }
-  };
+  }), []);
+
+  const activeData = skillCategories[activeCategory];
+
+  const categoryStats = useMemo(() => {
+    const skills = activeData.skills;
+    return {
+      count: skills.length,
+      avgProficiency: Math.round(skills.reduce((acc, s) => acc + s.level, 0) / skills.length),
+      avgExperience: Math.round(skills.reduce((acc, s) => acc + s.years, 0) / skills.length),
+      expertCount: skills.filter(s => s.level >= 90).length,
+    };
+  }, [activeData]);
 
   return (
     <div className="min-h-screen py-8 px-4 font-inter">
@@ -204,17 +231,17 @@ const Skills = () => {
         {/* Enhanced Skills Display */}
         <div className="bg-gradient-to-br from-gray-800/70 to-gray-900/70 border border-green-400/30 rounded-2xl p-6 backdrop-blur-sm shadow-2xl">
           <div className="flex items-center space-x-3 mb-6">
-            {React.createElement(skillCategories[activeCategory].icon, {
-              className: `w-8 h-8 ${skillCategories[activeCategory].color} transition-transform duration-200 hover:scale-110`
+            {React.createElement(activeData.icon, {
+              className: `w-8 h-8 ${activeData.color} transition-transform duration-200 hover:scale-110`
             })}
             <h3 className="text-2xl md:text-3xl font-display font-bold text-white tracking-tight">
-              {skillCategories[activeCategory].title}
+              {activeData.title}
             </h3>
           </div>
 
           <div className="grid md:grid-cols-2 gap-4">
-            {skillCategories[activeCategory].skills.map((skill, index) => (
-              <AnimatedProgressBar key={index} skill={skill} index={index} />
+            {activeData.skills.map((skill) => (
+              <AnimatedProgressBar key={skill.name} skill={skill} index={activeData.skills.indexOf(skill)} />
             ))}
           </div>
 
@@ -227,31 +254,25 @@ const Skills = () => {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
               <div className="group hover:scale-105 transition-transform duration-200 cursor-pointer">
                 <div className="text-2xl font-bold text-white font-display mb-1 group-hover:text-green-400 transition-colors duration-300">
-                  {skillCategories[activeCategory].skills.length}
+                  {categoryStats.count}
                 </div>
                 <div className="text-xs text-gray-400 font-medium">Technologies</div>
               </div>
               <div className="group hover:scale-105 transition-transform duration-200 cursor-pointer">
                 <div className="text-2xl font-bold text-green-400 font-display mb-1 group-hover:scale-110 transition-transform duration-300">
-                  {Math.round(
-                    skillCategories[activeCategory].skills.reduce((acc, skill) => acc + skill.level, 0) /
-                    skillCategories[activeCategory].skills.length
-                  )}%
+                  {categoryStats.avgProficiency}%
                 </div>
                 <div className="text-xs text-gray-400 font-medium">Avg Proficiency</div>
               </div>
               <div className="group hover:scale-105 transition-transform duration-200 cursor-pointer">
                 <div className="text-2xl font-bold text-blue-400 font-display mb-1 group-hover:text-cyan-400 transition-colors duration-300">
-                  {Math.round(
-                    skillCategories[activeCategory].skills.reduce((acc, skill) => acc + skill.years, 0) /
-                    skillCategories[activeCategory].skills.length
-                  )}
+                  {categoryStats.avgExperience}
                 </div>
                 <div className="text-xs text-gray-400 font-medium">Avg Experience</div>
               </div>
               <div className="group hover:scale-105 transition-transform duration-200 cursor-pointer">
                 <div className="text-2xl font-bold text-yellow-400 font-display mb-1 group-hover:text-amber-400 transition-colors duration-300">
-                  {skillCategories[activeCategory].skills.filter(skill => skill.level >= 90).length}
+                  {categoryStats.expertCount}
                 </div>
                 <div className="text-xs text-gray-400 font-medium">Expert Level</div>
               </div>

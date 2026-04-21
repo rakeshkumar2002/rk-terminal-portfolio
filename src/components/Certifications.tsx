@@ -17,7 +17,7 @@ const Certifications = () => {
     }
   ];
 
-  const getLevelColor = (level) => {
+  const getLevelColor = (level: string) => {
     switch (level) {
       case 'Professional': return 'text-yellow-400 border-yellow-400';
       case 'Administrator': return 'text-blue-400 border-blue-400';
