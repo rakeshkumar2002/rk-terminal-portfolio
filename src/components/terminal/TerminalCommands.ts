@@ -1,4 +1,6 @@
 
+import type { Dispatch, SetStateAction } from 'react';
+
 interface Command {
   description: string;
   action: () => string[];
@@ -6,7 +8,7 @@ interface Command {
 
 export const createTerminalCommands = (
   handleNavigation: (section: string) => void,
-  setHistory: React.Dispatch<React.SetStateAction<string[]>>
+  setHistory: Dispatch<SetStateAction<string[]>>
 ): Record<string, Command> => {
   return {
     help: {
@@ -23,6 +25,9 @@ export const createTerminalCommands = (
         '├─ projects      - Portfolio projects',
         '├─ contact       - Contact information',
         '├─ portfolio     - View complete portfolio',
+        '├─ whoami        - Who am I?',
+        '├─ date          - Current date and time',
+        '├─ neofetch      - System info',
         '├─ clear         - Clear terminal',
         '├─ gui           - Switch to GUI mode',
         '╰─ exit          - Close terminal',
@@ -41,6 +46,42 @@ export const createTerminalCommands = (
         '├── 🚀 projects',
         '├── 📧 contact',
         '└── 📋 portfolio (complete view)',
+        ''
+      ]
+    },
+    whoami: {
+      description: 'Who am I?',
+      action: () => [
+        '╭─ Rakesh Kumar Jani',
+        '├─ Role: Software Engineer 1 @ Johnson Controls',
+        '├─ Stack: React.js · .NET · C# · TypeScript',
+        '├─ Location: Gurugram, India',
+        '╰─ Passion: Building software with precision 🎯',
+        ''
+      ]
+    },
+    date: {
+      description: 'Current date and time',
+      action: () => [
+        new Date().toString(),
+        ''
+      ]
+    },
+    neofetch: {
+      description: 'System info',
+      action: () => [
+        '  ╭──────────────────────────╮',
+        '  │   rakesh@portfolio       │',
+        '  ├──────────────────────────┤',
+        '  │  OS: Portfolio Terminal  │',
+        '  │  Host: React 18 + Vite  │',
+        '  │  Shell: /bin/portfolio   │',
+        '  │  Theme: Terminal Green   │',
+        '  │  Uptime: Since Oct 2023 │',
+        '  │  Languages: 6+          │',
+        '  │  Projects: 5+           │',
+        '  │  Coffee: ∞              │',
+        '  ╰──────────────────────────╯',
         ''
       ]
     },

@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Terminal from '../components/Terminal';
 import About from '../components/About';
 import Education from '../components/Education';
@@ -11,6 +11,8 @@ import Contact from '../components/Contact';
 import Portfolio from '../components/Portfolio';
 import WelcomeScreen from '../components/WelcomeScreen';
 import InitialLogo from '../components/InitialLogo';
+
+const VALID_SECTIONS = ['about', 'education', 'experience', 'certifications', 'skills', 'projects', 'contact'] as const;
 
 const Index = () => {
   const [currentSection, setCurrentSection] = useState('portfolio');
@@ -27,45 +29,45 @@ const Index = () => {
     } else if (hash === 'terminal') {
       setShowWelcome(false);
       setTerminalMode(true);
-    } else if (hash && ['about', 'education', 'experience', 'certifications', 'skills', 'projects', 'contact'].includes(hash)) {
+    } else if (hash && (VALID_SECTIONS as readonly string[]).includes(hash)) {
       setShowWelcome(false);
       setCurrentSection(hash);
       setTerminalMode(false);
     }
   }, []);
 
-  const handleWelcomeComplete = () => {
+  const handleWelcomeComplete = useCallback(() => {
     setShowWelcome(false);
     setTerminalMode(true);
     window.history.replaceState(null, '', '#terminal');
-  };
+  }, []);
 
-  const handleSectionChange = (section: string) => {
+  const handleSectionChange = useCallback((section: string) => {
     setCurrentSection(section);
-    if (section === 'portfolio') {
-      window.history.replaceState(null, '', '#portfolio');
-    } else {
-      window.history.replaceState(null, '', `#${section}`);
-    }
-  };
+    window.history.replaceState(null, '', `#${section}`);
+  }, []);
 
-  const handleTerminalMode = (mode: boolean) => {
+  const handleTerminalMode = useCallback((mode: boolean) => {
     setTerminalMode(mode);
     if (mode) {
       window.history.replaceState(null, '', '#terminal');
     }
-  };
+  }, []);
 
-  const sections: Record<string, React.ReactElement> = {
-    about: <About />,
-    education: <Education />,
-    experience: <Experience />,
-    certifications: <Certifications />,
-    skills: <Skills />,
-    projects: <Projects />,
-    contact: <Contact />,
-    portfolio: <Portfolio setCurrentSection={handleSectionChange} setTerminalMode={handleTerminalMode} />
-  };
+  // Only render the active section component instead of all sections
+  const activeSection = useMemo(() => {
+    switch (currentSection) {
+      case 'about': return <About />;
+      case 'education': return <Education />;
+      case 'experience': return <Experience />;
+      case 'certifications': return <Certifications />;
+      case 'skills': return <Skills />;
+      case 'projects': return <Projects />;
+      case 'contact': return <Contact />;
+      case 'portfolio': return <Portfolio setCurrentSection={handleSectionChange} setTerminalMode={handleTerminalMode} />;
+      default: return <Portfolio setCurrentSection={handleSectionChange} setTerminalMode={handleTerminalMode} />;
+    }
+  }, [currentSection, handleSectionChange, handleTerminalMode]);
 
   if (showWelcome) {
     return <WelcomeScreen onComplete={handleWelcomeComplete} />;
@@ -110,7 +112,7 @@ const Index = () => {
                 </button>
               </nav>
             )}
-            {sections[currentSection]}
+            {activeSection}
           </div>
         )}
       </div>

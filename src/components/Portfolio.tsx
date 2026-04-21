@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
 import Hero from './Hero';
 import About from './About';
 import Education from './Education';
@@ -17,7 +17,7 @@ interface PortfolioProps {
   setTerminalMode: (mode: boolean) => void;
 }
 
-const AnimatedSection = ({ children, animationType = 'fade', delay = 0 }: { 
+const AnimatedSection = memo(({ children, animationType = 'fade', delay = 0 }: { 
   children: React.ReactNode; 
   animationType?: 'fade' | 'slideLeft' | 'slideRight' | 'slideUp' | 'zoomIn';
   delay?: number;
@@ -25,7 +25,7 @@ const AnimatedSection = ({ children, animationType = 'fade', delay = 0 }: {
   const { ref, isVisible } = useScrollAnimation(0.1, delay);
   
   const getAnimationClass = () => {
-    const baseClass = 'transition-all duration-1000 ease-out';
+    const baseClass = 'transition-all duration-1000 ease-out will-change-transform';
     
     if (!isVisible) {
       switch (animationType) {
@@ -50,12 +50,15 @@ const AnimatedSection = ({ children, animationType = 'fade', delay = 0 }: {
       {children}
     </div>
   );
-};
+});
+
+AnimatedSection.displayName = 'AnimatedSection';
 
 const Portfolio = ({ setCurrentSection, setTerminalMode }: PortfolioProps) => {
   const [showNavHeader, setShowNavHeader] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
     // Set URL hash to indicate portfolio view
@@ -64,31 +67,47 @@ const Portfolio = ({ setCurrentSection, setTerminalMode }: PortfolioProps) => {
     }
 
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      setScrollY(currentScrollY);
-      
-      // Calculate scroll progress
-      const documentHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = (currentScrollY / documentHeight) * 100;
-      setScrollProgress(Math.min(progress, 100));
-      
-      const aboutSection = document.getElementById('about');
-      if (aboutSection) {
-        const rect = aboutSection.getBoundingClientRect();
-        setShowNavHeader(rect.top <= 100);
+      // Cancel any pending rAF to throttle to one update per frame
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
       }
+
+      rafRef.current = requestAnimationFrame(() => {
+        const currentScrollY = window.scrollY;
+        setScrollY(currentScrollY);
+        
+        // Calculate scroll progress
+        const documentHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = documentHeight > 0 ? (currentScrollY / documentHeight) * 100 : 0;
+        setScrollProgress(Math.min(progress, 100));
+        
+        const aboutSection = document.getElementById('about');
+        if (aboutSection) {
+          const rect = aboutSection.getBoundingClientRect();
+          setShowNavHeader(rect.top <= 100);
+        }
+      });
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+      }
+    };
   }, []);
+
+  const handleTerminalModeOn = useCallback(() => {
+    setTerminalMode(true);
+  }, [setTerminalMode]);
 
   return (
     <div className="w-full relative overflow-hidden">
       {/* Scroll Progress Bar */}
       <div className="fixed top-0 left-0 right-0 h-1 bg-gray-800/50 z-50">
         <div 
-          className="h-full bg-gradient-to-r from-green-400 via-blue-400 to-purple-400 transition-all duration-300 ease-out"
+          className="h-full bg-gradient-to-r from-green-400 via-blue-400 to-purple-400 transition-all duration-300 ease-out will-change-transform"
           style={{ width: `${scrollProgress}%` }}
         />
       </div>
@@ -96,16 +115,16 @@ const Portfolio = ({ setCurrentSection, setTerminalMode }: PortfolioProps) => {
       {/* Enhanced Animated Background with Parallax */}
       <div className="fixed inset-0 bg-gradient-to-br from-gray-900 via-black to-gray-800">
         <div 
-          className="absolute inset-0 bg-[radial-gradient(circle_at_20%_80%,rgba(74,222,128,0.08),transparent_50%)]"
-          style={{ transform: `translateY(${scrollY * 0.5}px)` }}
+          className="absolute inset-0 bg-[radial-gradient(circle_at_20%_80%,rgba(74,222,128,0.08),transparent_50%)] will-change-transform"
+          style={{ transform: `translate3d(0, ${scrollY * 0.5}px, 0)` }}
         ></div>
         <div 
-          className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(59,130,246,0.08),transparent_50%)]"
-          style={{ transform: `translateY(${scrollY * 0.3}px)` }}
+          className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(59,130,246,0.08),transparent_50%)] will-change-transform"
+          style={{ transform: `translate3d(0, ${scrollY * 0.3}px, 0)` }}
         ></div>
         <div 
-          className="absolute inset-0 bg-[radial-gradient(circle_at_40%_40%,rgba(139,92,246,0.06),transparent_50%)]"
-          style={{ transform: `translateY(${scrollY * 0.7}px)` }}
+          className="absolute inset-0 bg-[radial-gradient(circle_at_40%_40%,rgba(139,92,246,0.06),transparent_50%)] will-change-transform"
+          style={{ transform: `translate3d(0, ${scrollY * 0.7}px, 0)` }}
         ></div>
       </div>
       
@@ -121,7 +140,7 @@ const Portfolio = ({ setCurrentSection, setTerminalMode }: PortfolioProps) => {
           <NavigationHeader 
             currentSection="portfolio"
             onSectionChange={setCurrentSection}
-            onTerminalMode={() => setTerminalMode(true)}
+            onTerminalMode={handleTerminalModeOn}
           />
         </div>
       )}
@@ -179,6 +198,21 @@ const Portfolio = ({ setCurrentSection, setTerminalMode }: PortfolioProps) => {
           </AnimatedSection>
         </section>
       </div>
+
+      {/* Footer */}
+      <footer className="relative z-10 border-t border-green-400/20 py-8 mt-16">
+        <div className="max-w-4xl mx-auto px-4 text-center space-y-3">
+          <div className="text-green-400 font-mono text-sm">
+            $ echo "Thanks for visiting!"
+          </div>
+          <p className="text-gray-400 text-sm">
+            Built with <span className="text-green-400">React</span> · <span className="text-blue-400">TypeScript</span> · <span className="text-purple-400">Tailwind CSS</span>
+          </p>
+          <p className="text-gray-500 text-xs font-mono">
+            © {new Date().getFullYear()} Rakesh Kumar Jani. All rights reserved.
+          </p>
+        </div>
+      </footer>
     </div>
   );
 };

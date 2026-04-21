@@ -1,12 +1,15 @@
 
 import React from 'react';
-import { Terminal, Code, Download, Mail, Github, Linkedin } from 'lucide-react';
+import { Terminal, Code, Mail, Github, Linkedin } from 'lucide-react';
+import { useTypingAnimation } from '../hooks/useTypingAnimation';
 
 interface HeroProps {
   setCurrentSection: (section: string) => void;
 }
 
 const Hero = ({ setCurrentSection }: HeroProps) => {
+  const { displayText, isComplete } = useTypingAnimation('Full Stack Developer', 60, 800);
+
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId);
     if (element) {
@@ -36,7 +39,9 @@ const Hero = ({ setCurrentSection }: HeroProps) => {
           </h1>
           
           <div className="text-xl md:text-2xl text-gray-300 font-mono">
-            <span className="text-green-400">$</span> echo "Full Stack Developer"
+            <span className="text-green-400">$</span> echo "{displayText}
+            {!isComplete && <span className="animate-pulse">|</span>}
+            {isComplete && '"'}
           </div>
         </div>
 
@@ -87,14 +92,6 @@ const Hero = ({ setCurrentSection }: HeroProps) => {
             <Code className="w-5 h-5" />
             <span>View Projects</span>
           </button>
-
-          <a
-            href="#"
-            className="flex items-center space-x-2 border border-gray-400 text-gray-400 px-8 py-3 rounded-lg font-semibold hover:bg-gray-400 hover:text-black transition-colors"
-          >
-            <Download className="w-5 h-5" />
-            <span>Download CV</span>
-          </a>
         </div>
 
         {/* Social Links */}
@@ -103,23 +100,26 @@ const Hero = ({ setCurrentSection }: HeroProps) => {
             href="https://github.com/rakeshkumar2002"
             target="_blank"
             rel="noopener noreferrer"
-            className="w-12 h-12 bg-gray-800 border border-gray-600 rounded-lg flex items-center justify-center hover:border-green-400 hover:bg-gray-700 transition-colors"
+            className="w-12 h-12 bg-gray-800 border border-gray-600 rounded-lg flex items-center justify-center hover:border-green-400 hover:bg-gray-700 transition-colors group"
+            aria-label="GitHub Profile"
           >
-            <Github className="w-6 h-6 text-gray-300" />
+            <Github className="w-6 h-6 text-gray-300 group-hover:text-green-400 transition-colors" />
           </a>
           <a
             href="https://www.linkedin.com/in/rakesh-kumar-jani-01b209191"
             target="_blank"
             rel="noopener noreferrer"
-            className="w-12 h-12 bg-gray-800 border border-gray-600 rounded-lg flex items-center justify-center hover:border-green-400 hover:bg-gray-700 transition-colors"
+            className="w-12 h-12 bg-gray-800 border border-gray-600 rounded-lg flex items-center justify-center hover:border-green-400 hover:bg-gray-700 transition-colors group"
+            aria-label="LinkedIn Profile"
           >
-            <Linkedin className="w-6 h-6 text-gray-300" />
+            <Linkedin className="w-6 h-6 text-gray-300 group-hover:text-green-400 transition-colors" />
           </a>
           <a
             href="mailto:janirakeshkumar2002@gmail.com"
-            className="w-12 h-12 bg-gray-800 border border-gray-600 rounded-lg flex items-center justify-center hover:border-green-400 hover:bg-gray-700 transition-colors"
+            className="w-12 h-12 bg-gray-800 border border-gray-600 rounded-lg flex items-center justify-center hover:border-green-400 hover:bg-gray-700 transition-colors group"
+            aria-label="Send Email"
           >
-            <Mail className="w-6 h-6 text-gray-300" />
+            <Mail className="w-6 h-6 text-gray-300 group-hover:text-green-400 transition-colors" />
           </a>
         </div>
 

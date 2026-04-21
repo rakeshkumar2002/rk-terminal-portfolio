@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
 import TerminalHeader from './terminal/TerminalHeader';
 import TerminalBody from './terminal/TerminalBody';
 import QuickCommands from './terminal/QuickCommands';
@@ -11,14 +11,14 @@ interface TerminalProps {
   setTerminalMode: (mode: boolean) => void;
 }
 
-const TerminalQuote = () => {
+const TerminalQuote = memo(() => {
   const [currentTextIndex, setCurrentTextIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
-  const rotatingTexts = [
+  const rotatingTexts = useMemo(() => [
     "With Precision. 🎯",
     "You can trust. 🤝",
     "that scales. 🚀"
-  ];
+  ], []);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -30,7 +30,7 @@ const TerminalQuote = () => {
     }, 2500);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [rotatingTexts.length]);
 
   return (
     <div className="text-center mb-8 animate-fade-in">
@@ -44,7 +44,9 @@ const TerminalQuote = () => {
       </div>
     </div>
   );
-};
+});
+
+TerminalQuote.displayName = 'TerminalQuote';
 
 const Terminal = ({ currentSection, setCurrentSection, setTerminalMode }: TerminalProps) => {
   const [input, setInput] = useState('');
@@ -54,24 +56,35 @@ const Terminal = ({ currentSection, setCurrentSection, setTerminalMode }: Termin
     '╰─ Use "ls" to list all sections',
     ''
   ]);
+  const [commandHistory, setCommandHistory] = useState<string[]>([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
   const [isNavigating, setIsNavigating] = useState(false);
   const [isEntering, setIsEntering] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const terminalRef = useRef<HTMLDivElement>(null);
 
-  const handleNavigation = (section: string) => {
+  const handleNavigation = useCallback((section: string) => {
     setIsNavigating(true);
     setTimeout(() => {
       setCurrentSection(section);
       setTerminalMode(false);
     }, 1000);
-  };
+  }, [setCurrentSection, setTerminalMode]);
 
-  const commands = createTerminalCommands(handleNavigation, setHistory);
+  const commands = useMemo(
+    () => createTerminalCommands(handleNavigation, setHistory),
+    [handleNavigation]
+  );
 
-  const handleCommand = (cmd: string) => {
+  const handleCommand = useCallback((cmd: string) => {
     const trimmedCmd = cmd.trim().toLowerCase();
     setHistory(prev => [...prev, `$ ${cmd}`]);
+
+    // Add to command history for arrow key navigation
+    if (cmd.trim()) {
+      setCommandHistory(prev => [...prev, cmd.trim()]);
+      setHistoryIndex(-1);
+    }
     
     if (commands[trimmedCmd]) {
       const output = commands[trimmedCmd].action();
@@ -81,15 +94,36 @@ const Terminal = ({ currentSection, setCurrentSection, setTerminalMode }: Termin
     } else {
       setHistory(prev => [...prev, `Command not found: ${cmd}`, 'Type "help" for available commands', '']);
     }
-  };
+  }, [commands]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = useCallback((e: React.FormEvent) => {
     e.preventDefault();
-    if (input.trim()) {
-      handleCommand(input);
-      setInput('');
+    handleCommand(input);
+    setInput('');
+  }, [input, handleCommand]);
+
+  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (commandHistory.length === 0) return;
+      const newIndex = historyIndex === -1 
+        ? commandHistory.length - 1 
+        : Math.max(0, historyIndex - 1);
+      setHistoryIndex(newIndex);
+      setInput(commandHistory[newIndex]);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (historyIndex === -1) return;
+      const newIndex = historyIndex + 1;
+      if (newIndex >= commandHistory.length) {
+        setHistoryIndex(-1);
+        setInput('');
+      } else {
+        setHistoryIndex(newIndex);
+        setInput(commandHistory[newIndex]);
+      }
     }
-  };
+  }, [commandHistory, historyIndex]);
 
   useEffect(() => {
     if (terminalRef.current) {
@@ -101,9 +135,6 @@ const Terminal = ({ currentSection, setCurrentSection, setTerminalMode }: Termin
     if (inputRef.current) {
       inputRef.current.focus();
     }
-  }, []);
-
-  useEffect(() => {
     setIsEntering(true);
   }, []);
 
@@ -130,6 +161,7 @@ const Terminal = ({ currentSection, setCurrentSection, setTerminalMode }: Termin
           input={input}
           setInput={setInput}
           onSubmit={handleSubmit}
+          onKeyDown={handleKeyDown}
           terminalRef={terminalRef}
           inputRef={inputRef}
         />

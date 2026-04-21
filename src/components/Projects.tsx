@@ -114,7 +114,7 @@ const Projects = () => {
     ? projects 
     : projects.filter(project => project.category === selectedCategory);
 
-  const getStatusColor = (status) => {
+  const getStatusColor = (status: string) => {
     switch (status) {
       case 'Completed': return 'text-green-400';
       case 'In Progress': return 'text-yellow-400';
@@ -221,24 +221,38 @@ const Projects = () => {
 
                 {/* Action Buttons */}
                 <div className="flex space-x-4">
-                  <a
-                    href={project.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center space-x-2 px-4 py-2 bg-gray-700 text-gray-300 rounded-lg hover:bg-gray-600 transition-colors"
-                  >
-                    <Github className="w-4 h-4" />
-                    <span>Code</span>
-                  </a>
-                  <a
-                    href={project.demo}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center space-x-2 px-4 py-2 bg-green-400 text-black rounded-lg hover:bg-green-300 transition-colors"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    <span>Demo</span>
-                  </a>
+                  {project.github && project.github !== '#' ? (
+                    <a
+                      href={project.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center space-x-2 px-4 py-2 bg-gray-700 text-gray-300 rounded-lg hover:bg-gray-600 transition-colors"
+                    >
+                      <Github className="w-4 h-4" />
+                      <span>Code</span>
+                    </a>
+                  ) : (
+                    <span className="flex items-center space-x-2 px-4 py-2 bg-gray-700/50 text-gray-500 rounded-lg cursor-not-allowed" title="Source code is private">
+                      <Github className="w-4 h-4" />
+                      <span>Private</span>
+                    </span>
+                  )}
+                  {project.demo && project.demo !== '#' ? (
+                    <a
+                      href={project.demo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center space-x-2 px-4 py-2 bg-green-400 text-black rounded-lg hover:bg-green-300 transition-colors"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      <span>Demo</span>
+                    </a>
+                  ) : (
+                    <span className="flex items-center space-x-2 px-4 py-2 bg-gray-700/50 text-gray-500 rounded-lg cursor-not-allowed" title="Demo coming soon">
+                      <ExternalLink className="w-4 h-4" />
+                      <span>Coming Soon</span>
+                    </span>
+                  )}
                 </div>
               </div>
             </div>

@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Terminal, Code } from 'lucide-react';
 
 interface WelcomeScreenProps {
@@ -11,17 +11,28 @@ const WelcomeScreen = ({ onComplete }: WelcomeScreenProps) => {
   const [showSubtext, setShowSubtext] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState(0);
+  const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const handleSkip = useCallback(() => {
+    if (progressIntervalRef.current) {
+      clearInterval(progressIntervalRef.current);
+      progressIntervalRef.current = null;
+    }
+    onComplete();
+  }, [onComplete]);
 
   useEffect(() => {
     const timer1 = setTimeout(() => setShowText(true), 500);
     const timer2 = setTimeout(() => setShowSubtext(true), 1500);
     const timer3 = setTimeout(() => {
       setLoading(true);
-      // Simulate loading progress
-      const progressInterval = setInterval(() => {
+      progressIntervalRef.current = setInterval(() => {
         setLoadingProgress(prev => {
           if (prev >= 100) {
-            clearInterval(progressInterval);
+            if (progressIntervalRef.current) {
+              clearInterval(progressIntervalRef.current);
+              progressIntervalRef.current = null;
+            }
             setTimeout(() => onComplete(), 500);
             return 100;
           }
@@ -34,11 +45,22 @@ const WelcomeScreen = ({ onComplete }: WelcomeScreenProps) => {
       clearTimeout(timer1);
       clearTimeout(timer2);
       clearTimeout(timer3);
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
     };
   }, [onComplete]);
 
   return (
-    <div className="fixed inset-0 bg-gradient-to-br from-gray-900 via-black to-gray-800 flex items-center justify-center z-50">
+    <div
+      className="fixed inset-0 bg-gradient-to-br from-gray-900 via-black to-gray-800 flex items-center justify-center z-50 cursor-pointer"
+      onClick={handleSkip}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleSkip(); }}
+      aria-label="Skip intro animation"
+    >
       <div className="fixed inset-0 bg-grid-pattern pointer-events-none" />
       
       <div className="text-center space-y-8 welcome-animation">
@@ -93,6 +115,11 @@ const WelcomeScreen = ({ onComplete }: WelcomeScreenProps) => {
             </div>
           </div>
         )}
+
+        {/* Skip hint */}
+        <p className="text-gray-500 text-xs font-mono animate-fade-in" style={{ animationDelay: '1s' }}>
+          Click anywhere to skip
+        </p>
       </div>
     </div>
   );
